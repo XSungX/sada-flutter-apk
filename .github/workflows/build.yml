@@ -19,10 +19,14 @@ jobs:
       - run: python3 tool/patch_android.py
       - run: flutter pub get
       - run: |
-          find "$HOME/.pub-cache" -path "*on_audio_query_android*/android/build.gradle" -print0 |
-            while IFS= read -r -d '' f; do
-              sed -i '/^android *{/a\    namespace "com.lucasjosino.on_audio_query"' "$f"
-            done
+          python3 - <<'PY'
+          import pathlib
+          for f in pathlib.Path.home().joinpath(".pub-cache").rglob("on_audio_query_android*/android/build.gradle"):
+              s=f.read_text()
+              if 'namespace "com.lucasjosino.on_audio_query"' not in s:
+                  s=s.replace("android {", 'android {\n    namespace "com.lucasjosino.on_audio_query"\n    compileOptions {\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }\n    kotlinOptions {\n        jvmTarget = "17"\n    }', 1)
+                  f.write_text(s)
+          PY
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
