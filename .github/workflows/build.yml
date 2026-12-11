@@ -18,6 +18,11 @@ jobs:
       - run: flutter create --platforms android --org com.sada --project-name sada .
       - run: python3 tool/patch_android.py
       - run: flutter pub get
+      - run: |
+          find "$HOME/.pub-cache" -path "*on_audio_query_android*/android/build.gradle" -print0 |
+            while IFS= read -r -d '' f; do
+              sed -i '/^android *{/a\    namespace "com.lucasjosino.on_audio_query"' "$f"
+            done
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
